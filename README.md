@@ -143,7 +143,8 @@ Programs are started **without a shell**: one program, and the arguments one per
 is. No quoting, no `~`, no variables, no pipes in arguments; put such things into a script of your own. The
 program is a full path, a path starting with `~/`, or a name found in `PATH`. It starts in your home folder
 with the environment of Meerkat and gets no input, so it cannot ask for a password (for `ssh` use
-`-o BatchMode=yes`).
+`-o BatchMode=yes`). A full path or one starting with `~/` may contain spaces: enter it without quotes. The
+settings take it only if that file is there.
 
 A **check program** prints on its last line when it was last done, and ends with exit code 0:
 

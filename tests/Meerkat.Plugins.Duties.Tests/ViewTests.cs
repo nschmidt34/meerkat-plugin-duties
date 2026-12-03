@@ -154,4 +154,58 @@ public class ViewTests
         Assert.Empty(setup.Store.Saved.Checks);
         await widget.StopAsync(CancellationToken.None);
     });
+
+    // The settings look for a program with a blank where it will be started: "~/" is the home folder.
+    [Fact]
+    public async Task Editor_TakesAProgramBelowHomeWithABlankInItsPath()
+    {
+        var home = Directory.CreateTempSubdirectory("duties-home-").FullName;
+        var before = Environment.GetEnvironmentVariable("HOME");
+        try
+        {
+            Environment.SetEnvironmentVariable("HOME", home);
+            var file = Path.Combine(home, "my tools", "last backup");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            await File.WriteAllTextAsync(file, "#!/bin/sh\necho 1764738912\n");
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+
+            foreach (var program in new[] { "~/my tools/last backup", file })
+            {
+                var editor = Editor(program, program);
+                var duty = editor.Build();
+                Assert.Null(editor.Problem);
+                Assert.Equal((program, program), (duty!.Check!.Program, duty.Run!.Program));
+                var result = await new ProgramRunner().RunAsync(
+                    new ProgramRequest(duty.Check, TimeSpan.FromSeconds(30)), null, CancellationToken.None);
+                Assert.Equal((true, "1764738912"), (result.Succeeded, result.Output.Trim()));
+            }
+
+            // Arguments typed into the program field, and a file that is not there.
+            foreach (var program in new[] { "~/my tools/last backup --all", "~/my tools/gone", file + " --all" })
+            {
+                foreach (var editor in new[] { Editor(program, string.Empty), Editor(FakePrograms.Check, program) })
+                {
+                    Assert.Null(editor.Build());
+                    Assert.StartsWith("Enter only the program", editor.Problem);
+                }
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("HOME", before);
+            Directory.Delete(home, recursive: true);
+        }
+
+        static DutyEditorViewModel Editor(string check, string run) =>
+            new(new Duty { Kind = DutyKind.Check }, isNew: true)
+            {
+                Name = "Backup",
+                SourceIndex = (int)CheckSource.Program,
+                CheckProgram = check,
+                RunProgram = run,
+            };
+    }
 }

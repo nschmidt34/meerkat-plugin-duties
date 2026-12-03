@@ -203,9 +203,12 @@ public sealed partial class DutyEditorViewModel : ObservableObject
         }
 
         duty.RunTimeoutMinutes = minutes;
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         foreach (var command in new[] { IsProgramSource && IsCheck ? duty.Check : null, duty.Run })
         {
-            if (command is not null && command.Program.Contains(' ', StringComparison.Ordinal) && !File.Exists(command.Program))
+            // A blank is fine in the path of a file that is there, looked for where it will be started.
+            if (command is not null && command.Program.Contains(' ', StringComparison.Ordinal)
+                && !File.Exists(ProgramRunner.ExpandHome(command.Program, home)))
             {
                 return Wrong("Enter only the program in its field; the arguments go below, one per line.");
             }
