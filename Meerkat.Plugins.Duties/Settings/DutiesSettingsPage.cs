@@ -153,7 +153,7 @@ public sealed partial class DutyEditorViewModel : ObservableObject
             duty.Source = (CheckSource)SourceIndex;
             duty.Path = string.IsNullOrWhiteSpace(Path) ? null : Path.Trim();
             duty.Check = Command(CheckProgram, CheckArguments);
-            if (IsPathSource && (duty.Path is null || !(duty.Path.StartsWith('/') || duty.Path.StartsWith("~/", StringComparison.Ordinal))))
+            if (IsPathSource && (duty.Path is null || !(System.IO.Path.IsPathFullyQualified(duty.Path) || duty.Path.StartsWith("~/", StringComparison.Ordinal))))
             {
                 return Wrong("Enter a full path, or one that starts with \"~/\".");
             }

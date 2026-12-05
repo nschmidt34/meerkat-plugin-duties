@@ -39,12 +39,12 @@ it is hidden. Do not make this the only thing that tells you that a backup faile
 
 ## Requirements
 
-- **Linux only.** There is no Windows view; the plugin does not load in the Windows app of Meerkat.
-- A build of Meerkat that contains the draft pull requests
-  [dominique-boerner/meerkat#50](https://github.com/dominique-boerner/meerkat/pull/50) (the Linux app) and
-  [#60](https://github.com/dominique-boerner/meerkat/pull/60) (actions for a machine, contracts 1.6).
-  **Neither is merged or part of any release.** The contracts are not on nuget.org in that version, so the
-  plugin is built against a source tree.
+- **Meerkat 2.0.0 or later** (widget contracts 2.x); an earlier Meerkat does not load this plugin. The downloads of
+  Meerkat are for Windows; on Linux it is built from source, see [Install](#install).
+- **Linux only, as far as it was tried.** The code makes no direct calls into Linux, and paths and programs are
+  taken by the rules of the system it runs on (on Windows `.exe` is added to a bare program name). It was never
+  built into or run in Meerkat on Windows, and the tests start `sh`, `printf`, `seq` and `sleep`, so it is listed
+  for Linux only.
 - The .NET 10 SDK.
 - No other program for the plugin itself, on this computer or elsewhere. What your own check and Run now
   programs need (such as `ssh`, here and on the machines they reach) is up to you.
@@ -52,41 +52,37 @@ it is hidden. Do not make this the only thing that tells you that a backup faile
 
 ## Build
 
-From an empty folder, with the source of Meerkat and this repository side by side:
+The contracts of Meerkat come as packages from nuget.org, so this repository is all it takes:
 
 ```sh
-git clone --branch pr/10-machine-menu-entries-v2 https://github.com/nschmidt34/meerkat.git
-git clone https://github.com/nschmidt34/meerkat-plugin-duties.git meerkat-plugin-duties
+git clone https://github.com/nschmidt34/meerkat-plugin-duties.git
 cd meerkat-plugin-duties
 dotnet test Meerkat.Plugins.Duties.slnx -c Release
 ```
 
-It was built against commit `c55bc43` of that branch. The branch may be rebased, or disappear once the pull
-requests are merged or closed.
-
-A folder `meerkat` next to this repository is used by default. For a tree elsewhere, give
-`-p:MeerkatSource=/path/to/meerkat`, or put a file `Local.props` next to this README (kept out of git):
+To build against a source tree of Meerkat instead, give `-p:MeerkatSource=/full/path/to/meerkat`, or put a file
+`Local.props` next to this README (kept out of git):
 
 ```xml
 <Project>
   <PropertyGroup>
-    <MeerkatSource>/path/to/meerkat</MeerkatSource>
+    <MeerkatSource>/full/path/to/meerkat</MeerkatSource>
   </PropertyGroup>
 </Project>
 ```
 
 ## Install
 
-First get Meerkat itself from the same tree, if you do not run it yet:
+Meerkat itself, if you do not run it yet (the SDK it asks for is 10.0.404 or later):
 
 ```sh
-cd ../meerkat
-linux/publish.sh
-linux/artifacts/publish/linux-x64/install.sh
-cd ../meerkat-plugin-duties
+git clone --branch v2.0.0 https://github.com/dominique-boerner/meerkat.git
+dotnet publish meerkat/src/Meerkat.App -c Release -o ~/meerkat-app
+~/meerkat-app/Meerkat
 ```
 
-Then quit Meerkat, install the plugin and start Meerkat again:
+Then quit Meerkat (its tray menu, or `~/meerkat-app/Meerkat quit`), install the plugin from the folder of this
+repository, and start Meerkat again:
 
 ```sh
 dotnet build Meerkat.Plugins.Duties/Meerkat.Plugins.Duties.csproj -c Release -t:InstallPlugin
@@ -173,13 +169,20 @@ into that folder.
 
 ## What is tested and what is not
 
+**Since the move to Meerkat 2.0.0** only this was done: the automated tests, against the packages of nuget.org
+and against the source of Meerkat, and a trial on a virtual X server (Xvfb with openbox, not a real desktop):
+the plugin, packed as a release packs it, was loaded by Meerkat built from the tag `v2.0.0` with an empty home
+folder, was listed as active on the *Plugins* page and showed its tab. Nothing was set up there: no real
+machine, printer or program was reached. It was never built into or run in Meerkat on Windows. **Any real use
+described below was before the move**, with a build against the draft pull requests that led to Meerkat's Linux
+app.
+
 **Automated tests** run without a display. In the widget tests the programs, the clock and the settings store
 are stand-ins; the file and folder checks look at temporary files, and a few tests of the program runner use
 harmless programs such as `printf`, `seq` and `sh`.
 
-**In real use**, on one computer with KDE Plasma on Wayland, with a private build of Meerkat that contains more
-than the branch named above (not with the public branch itself): "Run now" of a backup program worked, and the
-item was checked again afterwards.
+**In real use**, on one computer with KDE Plasma on Wayland, with a private build of that draft with further
+changes: "Run now" of a backup program worked, and the item was checked again afterwards.
 
 **Nothing else has been verified on real data**, among it deadlines and their warnings, the scheduled checks,
 file and folder checks, failed, stopped or timed-out runs, and alerts.
