@@ -1,7 +1,8 @@
 # Notes for coding assistants
 
-This project is a plugin for [Meerkat](https://github.com/dominique-boerner/meerkat) 2.x. It was tried on
-Linux only: claim no other system without having run it there. Meerkat loads the assembly from its plugins
+This project is a plugin for [Meerkat](https://github.com/dominique-boerner/meerkat) 2.x on Linux and Windows,
+from one code base. The automated tests run on both; it was loaded into Meerkat on Linux only: claim no more
+for Windows than has been run there. Meerkat loads the assembly from its plugins
 folder; every public class in it that implements `IOverlayWidget` becomes a widget. The contracts come as
 the packages `DominiqueBoerner.Meerkat.*` from nuget.org, or from the source tree named by `MeerkatSource`;
 read their types instead of guessing them, and `docs/building-widgets.md` of Meerkat for how they are meant
@@ -13,12 +14,17 @@ the registry of Meerkat: keep it true. `Version` in the project is what a releas
 ## Commands
 
 - `dotnet test Meerkat.Plugins.Duties.slnx -c Release` runs the tests. They need no display; the programs in
-  them are stand-ins, apart from a few tests of the runner with harmless programs such as `printf`, `seq` and `sh`.
+  them are stand-ins, and where the real runner is tested it starts `tests/Meerkat.Plugins.Duties.TestTool`,
+  one small program that is the same on both systems (no `sh`, `printf`, `seq` or `sleep`).
 - `dotnet build Meerkat.Plugins.Duties/Meerkat.Plugins.Duties.csproj -c Release -t:InstallPlugin` installs the
   plugin for the user. Do not run it, and do not end Meerkat, without being asked.
 
 ## Rules
 
+- **One code base for Linux and Windows.** No `#if`; where the systems differ, ask `OperatingSystem.IsWindows()`
+  at run time. Keep tests free of what only one system has.
+- On Windows a program is an `.exe` or `.com` (the ending may be left out), never a `.cmd` or `.bat`: `cmd.exe`
+  would read the arguments once more, which is a shell.
 - Never run a configured check or "Run now" program of a real setup while developing.
 - Store names and dates only, never a token, key or password, and never what a program printed on a run.
 - Start programs without a shell, every argument as one argument.
