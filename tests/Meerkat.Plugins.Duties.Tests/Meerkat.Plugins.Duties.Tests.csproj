@@ -22,5 +22,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Meerkat.Plugins.Duties/Meerkat.Plugins.Duties.csproj" />
+    <!-- The stand-in program that the tests of the runner start; built next to the tests. -->
+    <ProjectReference Include="../Meerkat.Plugins.Duties.TestTool/Meerkat.Plugins.Duties.TestTool.csproj" />
   </ItemGroup>
 </Project>
