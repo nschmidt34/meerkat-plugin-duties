@@ -1,7 +1,7 @@
 # Meerkat.Plugins.Duties
 
 The widget "Backups & deadlines" (id `duties`) for [Meerkat](https://github.com/dominique-boerner/meerkat)
-on Linux, loaded as a plugin.
+on Linux and Windows, loaded as a plugin.
 
 It is a separate plugin: not part of Meerkat and not endorsed by the Meerkat project.
 
@@ -41,14 +41,14 @@ it is hidden. Do not make this the only thing that tells you that a backup faile
 
 - **Meerkat 2.0.0 or later** (widget contracts 2.x); an earlier Meerkat does not load this plugin. The downloads of
   Meerkat are for Windows; on Linux it is built from source, see [Install](#install).
-- **Linux only, as far as it was tried.** The code makes no direct calls into Linux, and paths and programs are
-  taken by the rules of the system it runs on (on Windows `.exe` is added to a bare program name). It was never
-  built into or run in Meerkat on Windows, and the tests start `sh`, `printf`, `seq` and `sleep`, so it is listed
-  for Linux only.
+- **Linux or Windows**, from one code base and one assembly. Where the systems differ (the separator of
+  `PATH`, the folders of a path, the endings of programs) it asks the system at run time. The automated tests run on both; see [What is tested and what is not](#what-is-tested-and-what-is-not)
+  for what was tried in Meerkat itself.
 - The .NET 10 SDK.
 - No other program for the plugin itself, on this computer or elsewhere. What your own check and Run now
   programs need (such as `ssh`, here and on the machines they reach) is up to you.
-- The tests use `sh`, `printf`, `seq` and `sleep` of this computer.
+- The tests need no program of the computer: where they start one, it is the small stand-in
+  `tests/Meerkat.Plugins.Duties.TestTool`, which is built with them.
 
 ## Build
 
@@ -89,7 +89,8 @@ dotnet build Meerkat.Plugins.Duties/Meerkat.Plugins.Duties.csproj -c Release -t:
 ```
 
 This replaces the folder `~/.local/share/Meerkat/plugins/Meerkat.Plugins.Duties` (below `$XDG_DATA_HOME`
-where that is set; another place with `-p:PluginsDirectory=…`). To remove the plugin, quit Meerkat and delete
+where that is set) on Linux, or `%LocalAppData%\Meerkat\plugins\Meerkat.Plugins.Duties` on Windows; another place
+with `-p:PluginsDirectory=…`. To remove the plugin, quit Meerkat and delete
 that folder.
 
 **No approval step.** Meerkat loads whatever is in the plugins folder **without asking**.
@@ -134,10 +135,14 @@ of its own while the machine is off.
 
 Programs are started **without a shell**: one program, and the arguments one per line, each handed over as it
 is. No quoting, no `~`, no variables, no pipes in arguments; put such things into a script of your own. The
-program is a full path, a path starting with `~/`, or a name found in `PATH`. It starts in your home folder
-with the environment of Meerkat and gets no input, so it cannot ask for a password (for `ssh` use
-`-o BatchMode=yes`). A full path or one starting with `~/` may contain spaces: enter it without quotes. The
-settings take it only if that file is there.
+program is a full path, a path starting with `~/` (on Windows `~\` too), or a name found in `PATH`. It starts in
+your home folder with the environment of Meerkat and gets no input, so it cannot ask for a password (for
+`ssh` use `-o BatchMode=yes`). A full path or one starting with `~/` may contain spaces: enter it without
+quotes. The settings take it only if that file is there.
+
+On Windows it has to be a program: `.exe` or `.com`, and the ending may be left out. A script such as `.cmd` or
+`.bat` is not started, as `cmd.exe` would read its arguments once more, which is a shell; start it from a
+program of your own, or name the program that runs it (such as `powershell.exe` with its arguments).
 
 A **check program** prints on its last line when it was last done, and ends with exit code 0:
 
@@ -173,13 +178,14 @@ into that folder.
 and against the source of Meerkat, and a trial on a virtual X server (Xvfb with openbox, not a real desktop):
 the plugin, packed as a release packs it, was loaded by Meerkat built from the tag `v2.0.0` with an empty home
 folder, was listed as active on the *Plugins* page and showed its tab. Nothing was set up there: no real
-machine, printer or program was reached. It was never built into or run in Meerkat on Windows. **Any real use
+machine, printer or program was reached. On Windows the plugin, built from this source and put into the plugins folder, was loaded by Meerkat 2.7.0 built from its tag, was listed as active and showed its tab. Nothing was set up there: no real machine, printer or program was reached. Besides that, only the
+automated tests were run there. **Any real use
 described below was before the move**, with a build against the draft pull requests that led to Meerkat's Linux
 app.
 
 **Automated tests** run without a display. In the widget tests the programs, the clock and the settings store
-are stand-ins; the file and folder checks look at temporary files, and a few tests of the program runner use
-harmless programs such as `printf`, `seq` and `sh`.
+are stand-ins; the file and folder checks look at temporary files, and the tests of the program runner start one small
+program of their own (`tests/Meerkat.Plugins.Duties.TestTool`), which is the same on Linux and Windows.
 
 **In real use**, on one computer with KDE Plasma on Wayland, with a private build of that draft with further
 changes: "Run now" of a backup program worked, and the item was checked again afterwards.

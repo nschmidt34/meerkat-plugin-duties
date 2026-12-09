@@ -208,7 +208,7 @@ public sealed partial class DutyEditorViewModel : ObservableObject
         {
             // A blank is fine in the path of a file that is there, looked for where it will be started.
             if (command is not null && command.Program.Contains(' ', StringComparison.Ordinal)
-                && !File.Exists(ProgramRunner.ExpandHome(command.Program, home)))
+                && !ProgramRunner.FileExists(command.Program, home))
             {
                 return Wrong("Enter only the program in its field; the arguments go below, one per line.");
             }

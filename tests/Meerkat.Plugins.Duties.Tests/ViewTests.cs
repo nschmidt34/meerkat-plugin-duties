@@ -159,20 +159,26 @@ public class ViewTests
     [Fact]
     public async Task Editor_TakesAProgramBelowHomeWithABlankInItsPath()
     {
-        var home = Directory.CreateTempSubdirectory("duties-home-").FullName;
+        // Linux takes the home folder from HOME; Windows asks the system, so there the program lies in a
+        // folder of its own below the real home folder, which is removed again.
+        var home = OperatingSystem.IsWindows()
+            ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+            : Directory.CreateTempSubdirectory("duties-home-").FullName;
+        var tools = Path.Combine(home, OperatingSystem.IsWindows() ? "duties-test my tools" : "my tools");
         var before = Environment.GetEnvironmentVariable("HOME");
         try
         {
-            Environment.SetEnvironmentVariable("HOME", home);
-            var file = Path.Combine(home, "my tools", "last backup");
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            await File.WriteAllTextAsync(file, "#!/bin/sh\necho 1764738912\n");
             if (!OperatingSystem.IsWindows())
             {
-                File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                Environment.SetEnvironmentVariable("HOME", home);
             }
 
-            foreach (var program in new[] { "~/my tools/last backup", file })
+            // The stand-in program answers with the time of a backup, under the name of a file of the user.
+            var file = TestTool.CopyTo(tools, "last backup")[..^TestTool.Extension.Length];
+            var shownFolder = "~/" + Path.GetRelativePath(home, tools).Replace('\\', '/');
+            var shown = shownFolder + "/last backup";
+
+            foreach (var program in new[] { shown, file })
             {
                 var editor = Editor(program, program);
                 var duty = editor.Build();
@@ -184,7 +190,7 @@ public class ViewTests
             }
 
             // Arguments typed into the program field, and a file that is not there.
-            foreach (var program in new[] { "~/my tools/last backup --all", "~/my tools/gone", file + " --all" })
+            foreach (var program in new[] { shown + " --all", shownFolder + "/gone", file + " --all" })
             {
                 foreach (var editor in new[] { Editor(program, string.Empty), Editor(FakePrograms.Check, program) })
                 {
@@ -196,7 +202,8 @@ public class ViewTests
         finally
         {
             Environment.SetEnvironmentVariable("HOME", before);
-            Directory.Delete(home, recursive: true);
+            // On Windows the home folder is the real one: only the folder of the test goes.
+            Directory.Delete(OperatingSystem.IsWindows() ? tools : home, recursive: true);
         }
 
         static DutyEditorViewModel Editor(string check, string run) =>

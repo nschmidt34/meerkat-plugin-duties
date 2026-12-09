@@ -6,6 +6,7 @@
   <Description>Reminds of deadlines and of backups that are overdue, read from files or from programs of yours, with an optional Run now for each.</Description>
   <Repository>https://github.com/nschmidt34/meerkat-plugin-duties</Repository>
   <Platforms>
+    <Platform>windows</Platform>
     <Platform>linux</Platform>
   </Platforms>
   <Contracts>2</Contracts>
