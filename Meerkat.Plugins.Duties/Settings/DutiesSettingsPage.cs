@@ -10,7 +10,9 @@ using Meerkat.Plugins.Duties.Views;
 
 namespace Meerkat.Plugins.Duties.Settings;
 
+#pragma warning disable CS0618 // Meerkat still shows such a page; moving to IOverlayWidget.Settings is open.
 public sealed class DutiesSettingsPage(DutiesSettingsSource source) : IWidgetSettingsPage
+#pragma warning restore CS0618
 {
     public Control CreateView() => new DutiesSettingsView { DataContext = new DutiesSettingsPageViewModel(source) };
 }
