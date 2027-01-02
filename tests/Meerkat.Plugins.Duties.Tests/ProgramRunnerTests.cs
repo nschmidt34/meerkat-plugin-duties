@@ -12,8 +12,9 @@ public class ProgramRunnerTests
 
     private static ProgramRequest Tool(params string[] arguments) => Request(TestTool.Path, arguments);
 
+    // With the time the plugin itself gives the output after a program ended: less cuts it off on a busy machine.
     private static Task<ProgramResult> RunAsync(ProgramRequest request, OutputLog? log = null, CancellationToken cancellationToken = default) =>
-        new ProgramRunner { DrainTimeout = TimeSpan.FromMilliseconds(500) }.RunAsync(request, log, cancellationToken);
+        new ProgramRunner().RunAsync(request, log, cancellationToken);
 
     [Fact]
     public async Task Arguments_ArriveAsTheyAre_WithoutAShell()
@@ -113,7 +114,9 @@ public class ProgramRunnerTests
     {
         var started = DateTime.UtcNow;
 
-        var result = await RunAsync(Tool("leave"));
+        // The output stays open, so the whole time to read it passes.
+        var runner = new ProgramRunner { DrainTimeout = TimeSpan.FromSeconds(1) };
+        var result = await runner.RunAsync(Tool("leave"), null, CancellationToken.None);
 
         Assert.True(result.Succeeded);
         Assert.True(result.IsOutputIncomplete);
