@@ -153,6 +153,25 @@ public class WidgetTests
         await widget.StopAsync(CancellationToken.None);
     });
 
+    [Theory]
+    [InlineData(1, "within 1 minute and")]
+    [InlineData(60, "within 60 minutes and")]
+    public Task Run_ThatTakesTooLongSaysHowLongItHad(int minutes, string expected) => Headless.Run(async () =>
+    {
+        var setup = new Setup();
+        setup.Programs.Answers_(FakePrograms.Check, Now.AddHours(-3));
+        setup.Programs.Answers[FakePrograms.Copy] = () => new ProgramResult(ProgramEnd.TimedOut, -1, string.Empty, string.Empty);
+        var duty = Setup.Backup("b", "Nightly backup");
+        duty.RunTimeoutMinutes = minutes;
+        setup.Items(duty);
+        var widget = await setup.StartAsync();
+
+        await widget.Controller.RunAsync("b");
+
+        Assert.Contains(expected, widget.Controller.RunOf("b")!.Detail);
+        await widget.StopAsync(CancellationToken.None);
+    });
+
     [Fact]
     public Task Run_OnlyOnceAtATime_AndCancelIsNotAFailureToAlertAbout() => Headless.Run(async () =>
     {

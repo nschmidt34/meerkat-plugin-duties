@@ -141,5 +141,5 @@ public static class DutyEvaluator
         : span >= TimeSpan.FromHours(1) ? Plural((int)span.TotalHours, "hour")
         : Plural(Math.Max(0, (int)span.TotalMinutes), "minute");
 
-    private static string Plural(int count, string unit) => count == 1 ? $"1 {unit}" : $"{count} {unit}s";
+    internal static string Plural(int count, string unit) => count == 1 ? $"1 {unit}" : $"{count} {unit}s";
 }

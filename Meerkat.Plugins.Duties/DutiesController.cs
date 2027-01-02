@@ -176,7 +176,7 @@ public sealed class DutiesController(DutiesSettingsSource source, IDutyChecker c
         var (outcome, detail) = result.End switch
         {
             ProgramEnd.NotStarted => (RunOutcome.Failed, $"{result.Problem} Nothing ran."),
-            ProgramEnd.TimedOut => (RunOutcome.TimedOut, $"It did not finish within {minutes} minutes and was stopped. Part of the work may have happened."),
+            ProgramEnd.TimedOut => (RunOutcome.TimedOut, $"It did not finish within {DutyEvaluator.Plural(minutes, "minute")} and was stopped. Part of the work may have happened."),
             ProgramEnd.Cancelled when lifetime.IsCancellationRequested =>
                 (RunOutcome.Interrupted, "The widget stopped while it ran. How far it got is not known."),
             ProgramEnd.Cancelled => (RunOutcome.Cancelled, "Stopped on your request. Part of the work may have happened."),
